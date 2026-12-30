@@ -1,27 +1,19 @@
 import app from 'flarum/admin/app';
-import { IFormModalAttrs } from 'flarum/common/components/FormModal';
-import FormModal from 'flarum/common/components/FormModal';
 import Button from 'flarum/common/components/Button';
+import Form from 'flarum/common/components/Form';
+import FormModal, { type IFormModalAttrs } from 'flarum/common/components/FormModal';
+import Icon from 'flarum/common/components/Icon';
 import Group from 'flarum/common/models/Group';
+import type Mithril from 'mithril';
+import type { AbsorberGroupOverride, GlobalBumpSettings, ManualGroupOverride } from '../types';
 
 interface GroupOverrideModalAttrs extends IFormModalAttrs {
   groupId?: string;
-  manualOverride?: {
-    cooldown?: number;
-    daily?: number;
-    weekly?: number;
-  };
-  absorberOverride?: {
-    threshold?: number;
-  };
-  globalSettings: {
-    cooldown: number;
-    daily: number;
-    weekly: number;
-    threshold: number;
-  };
+  manualOverride?: ManualGroupOverride;
+  absorberOverride?: AbsorberGroupOverride;
+  globalSettings: GlobalBumpSettings;
   existingGroupIds: string[];
-  onsubmit: (groupId: string, manualOverride: any, absorberOverride: any) => void;
+  onsubmit: (groupId: string, manualOverride: ManualGroupOverride, absorberOverride: AbsorberGroupOverride) => void;
 }
 
 export default class GroupOverrideModal extends FormModal<GroupOverrideModalAttrs> {
@@ -41,7 +33,7 @@ export default class GroupOverrideModal extends FormModal<GroupOverrideModalAttr
   thresholdMode: 'global' | 'custom' = 'global';
   thresholdValue: string = '0';
 
-  oninit(vnode: any) {
+  oninit(vnode: Mithril.Vnode<GroupOverrideModalAttrs, this>) {
     super.oninit(vnode);
 
     // If editing existing override
@@ -78,22 +70,22 @@ export default class GroupOverrideModal extends FormModal<GroupOverrideModalAttr
     }
   }
 
-  className() {
+  className(): string {
     return 'GroupOverrideModal Modal--large';
   }
 
-  title() {
+  title(): Mithril.Children {
     return this.attrs.groupId
       ? app.translator.trans('huseyinfiliz-bump.admin.group_override_modal.edit_title')
       : app.translator.trans('huseyinfiliz-bump.admin.group_override_modal.add_title');
   }
 
-  content() {
+  content(): Mithril.Children {
     const globalSettings = this.attrs.globalSettings;
 
     return (
       <div className="Modal-body">
-        <form onsubmit={this.onsubmit.bind(this)} className="Form">
+        <Form>
           {/* Group Selector */}
           <div className="Form-group">
             <label>{app.translator.trans('huseyinfiliz-bump.admin.group_override_modal.select_group')}</label>
@@ -103,8 +95,8 @@ export default class GroupOverrideModal extends FormModal<GroupOverrideModalAttr
               <select
                 className="FormControl"
                 value={this.selectedGroupId}
-                oninput={(e: any) => {
-                  this.selectedGroupId = e.target.value;
+                oninput={(e: Event) => {
+                  this.selectedGroupId = (e.target as HTMLSelectElement).value;
                 }}
               >
                 {this.getAvailableGroups().map((group) => (
@@ -117,9 +109,9 @@ export default class GroupOverrideModal extends FormModal<GroupOverrideModalAttr
           </div>
 
           {/* Manual Bump Settings Section */}
-          <div className="SettingsSection">
+          <div className="GroupOverrideModal-section">
             <h3>
-              <i className="fas fa-hand-pointer"></i>
+              <Icon name="fas fa-hand-pointer" />
               {app.translator.trans('huseyinfiliz-bump.admin.group_override_modal.manual_section')}
             </h3>
 
@@ -158,8 +150,8 @@ export default class GroupOverrideModal extends FormModal<GroupOverrideModalAttr
                     min="-1"
                     value={this.cooldownValue}
                     disabled={this.cooldownMode === 'global'}
-                    oninput={(e: any) => {
-                      this.cooldownValue = e.target.value;
+                    oninput={(e: Event) => {
+                      this.cooldownValue = (e.target as HTMLInputElement).value;
                     }}
                   />
                 </label>
@@ -202,8 +194,8 @@ export default class GroupOverrideModal extends FormModal<GroupOverrideModalAttr
                     min="-1"
                     value={this.dailyValue}
                     disabled={this.dailyMode === 'global'}
-                    oninput={(e: any) => {
-                      this.dailyValue = e.target.value;
+                    oninput={(e: Event) => {
+                      this.dailyValue = (e.target as HTMLInputElement).value;
                     }}
                   />
                 </label>
@@ -246,8 +238,8 @@ export default class GroupOverrideModal extends FormModal<GroupOverrideModalAttr
                     min="-1"
                     value={this.weeklyValue}
                     disabled={this.weeklyMode === 'global'}
-                    oninput={(e: any) => {
-                      this.weeklyValue = e.target.value;
+                    oninput={(e: Event) => {
+                      this.weeklyValue = (e.target as HTMLInputElement).value;
                     }}
                   />
                 </label>
@@ -257,9 +249,9 @@ export default class GroupOverrideModal extends FormModal<GroupOverrideModalAttr
           </div>
 
           {/* Absorber Settings Section */}
-          <div className="SettingsSection">
+          <div className="GroupOverrideModal-section">
             <h3>
-              <i className="fas fa-hourglass-half"></i>
+              <Icon name="fas fa-hourglass-half" />
               {app.translator.trans('huseyinfiliz-bump.admin.group_override_modal.absorber_section')}
             </h3>
 
@@ -298,8 +290,8 @@ export default class GroupOverrideModal extends FormModal<GroupOverrideModalAttr
                     min="0"
                     value={this.thresholdValue}
                     disabled={this.thresholdMode === 'global'}
-                    oninput={(e: any) => {
-                      this.thresholdValue = e.target.value;
+                    oninput={(e: Event) => {
+                      this.thresholdValue = (e.target as HTMLInputElement).value;
                     }}
                   />
                 </label>
@@ -309,38 +301,38 @@ export default class GroupOverrideModal extends FormModal<GroupOverrideModalAttr
           </div>
 
           {/* Submit Buttons */}
-          <div className="Form-group">
+          <div className="Form-group Form-controls">
             <Button className="Button Button--primary" type="submit" loading={this.loading}>
               {app.translator.trans('huseyinfiliz-bump.admin.group_override_modal.save')}
             </Button>
-            <Button className="Button" onclick={() => this.hide()}>
+            <Button className="Button" type="button" onclick={() => this.hide()}>
               {app.translator.trans('huseyinfiliz-bump.admin.group_override_modal.cancel')}
             </Button>
           </div>
-        </form>
+        </Form>
       </div>
     );
   }
 
-  onsubmit(e: Event) {
+  onsubmit(e: SubmitEvent): void {
     e.preventDefault();
 
     // Build manual override object
-    const manualOverride: any = {};
+    const manualOverride: ManualGroupOverride = {};
     if (this.cooldownMode === 'custom') {
-      manualOverride.cooldown = parseInt(this.cooldownValue) || 0;
+      manualOverride.cooldown = parseInt(this.cooldownValue, 10) || 0;
     }
     if (this.dailyMode === 'custom') {
-      manualOverride.daily = parseInt(this.dailyValue) || 0;
+      manualOverride.daily = parseInt(this.dailyValue, 10) || 0;
     }
     if (this.weeklyMode === 'custom') {
-      manualOverride.weekly = parseInt(this.weeklyValue) || 0;
+      manualOverride.weekly = parseInt(this.weeklyValue, 10) || 0;
     }
 
     // Build absorber override object
-    const absorberOverride: any = {};
+    const absorberOverride: AbsorberGroupOverride = {};
     if (this.thresholdMode === 'custom') {
-      absorberOverride.threshold = parseInt(this.thresholdValue) || 0;
+      absorberOverride.threshold = parseInt(this.thresholdValue, 10) || 0;
     }
 
     this.attrs.onsubmit(this.selectedGroupId, manualOverride, absorberOverride);

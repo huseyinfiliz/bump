@@ -1,14 +1,25 @@
 import app from 'flarum/admin/app';
-import Component, { ComponentAttrs } from 'flarum/common/Component';
+import Component, { type ComponentAttrs } from 'flarum/common/Component';
+import Icon from 'flarum/common/components/Icon';
 import humanTime from 'flarum/common/helpers/humanTime';
+import type Mithril from 'mithril';
+import type { BumpStats } from '../types';
 
 interface StatsCardsAttrs extends ComponentAttrs {
-  stats: any;
+  stats: BumpStats | null;
+}
+
+interface StatCardData {
+  icon: string;
+  value: Mithril.Children;
+  label: Mithril.Children;
+  type: 'total' | 'today' | 'week' | 'last';
+  noNumber?: boolean;
 }
 
 export default class StatsCards extends Component<StatsCardsAttrs> {
-  view() {
-    const stats = this.attrs.stats || {
+  view(): Mithril.Children {
+    const stats: BumpStats = this.attrs.stats || {
       totalBumps: 0,
       todayBumps: 0,
       weekBumps: 0,
@@ -50,11 +61,11 @@ export default class StatsCards extends Component<StatsCardsAttrs> {
     );
   }
 
-  card(data: any) {
+  card(data: StatCardData): Mithril.Children {
     return (
       <div className={'StatsCard StatsCard--' + data.type}>
         <div className="StatsCard-icon">
-          <i className={data.icon}></i>
+          <Icon name={data.icon} />
         </div>
         <div className="StatsCard-content">
           {!data.noNumber && <div className="StatsCard-value">{data.value}</div>}

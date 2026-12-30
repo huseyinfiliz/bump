@@ -1,95 +1,129 @@
 import app from 'flarum/admin/app';
-import Component, { ComponentAttrs } from 'flarum/common/Component';
+import type { SettingsComponentOptions } from 'flarum/admin/components/AdminPage';
+import SettingsSection from 'flarum/admin/components/SettingsSection';
+import Component, { type ComponentAttrs } from 'flarum/common/Component';
 import Button from 'flarum/common/components/Button';
+import Form from 'flarum/common/components/Form';
+import Icon from 'flarum/common/components/Icon';
 import Group from 'flarum/common/models/Group';
+import type Stream from 'flarum/common/utils/Stream';
+import type Mithril from 'mithril';
+import type { AbsorberGroupOverride, GlobalBumpSettings, ManualGroupOverride } from '../types';
 import GroupOverrideModal from './GroupOverrideModal';
 
 interface GroupOverridesTabAttrs extends ComponentAttrs {
-  buildSettingComponent: (options: any) => any;
-  submitButton: () => any;
-  setting: (key: string, fallback?: string) => any;
+  buildSettingComponent: (options: SettingsComponentOptions) => Mithril.Children;
+  submitButton: () => Mithril.Children;
+  resetButton: () => Mithril.Children;
+  setting: (key: string, fallback?: string) => Stream<string>;
   onDirty: () => void;
 }
 
 export default class GroupOverridesTab extends Component<GroupOverridesTabAttrs> {
-  oninit(vnode: any) {
+  oninit(vnode: Mithril.Vnode<GroupOverridesTabAttrs, this>): void {
     super.oninit(vnode);
 
     // Auto-cleanup invalid group IDs on load
     this.autoCleanupInvalidOverrides();
   }
 
-  autoCleanupInvalidOverrides() {
+  autoCleanupInvalidOverrides(): void {
     const manualOverrides = this.getManualOverrides();
     const absorberOverrides = this.getAbsorberOverrides();
 
-    // Check if cleanup removed any invalid entries
     const manualJson = this.attrs.setting('huseyinfiliz-bump.group-overrides-manual')() || '{}';
     const absorberJson = this.attrs.setting('huseyinfiliz-bump.group-overrides-absorber')() || '{}';
 
-    const originalManual = JSON.parse(manualJson);
-    const originalAbsorber = JSON.parse(absorberJson);
+    let originalManual: Record<string, unknown> = {};
+    let originalAbsorber: Record<string, unknown> = {};
+
+    try {
+      const parsed: unknown = JSON.parse(manualJson);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        originalManual = parsed as Record<string, unknown>;
+      }
+    } catch {
+      // Handled by cleanup
+    }
+
+    try {
+      const parsed: unknown = JSON.parse(absorberJson);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        originalAbsorber = parsed as Record<string, unknown>;
+      }
+    } catch {
+      // Handled by cleanup
+    }
 
     const manualChanged = Object.keys(originalManual).length !== Object.keys(manualOverrides).length;
     const absorberChanged = Object.keys(originalAbsorber).length !== Object.keys(absorberOverrides).length;
 
-    // If cleanup removed invalid entries, save the cleaned version
     if (manualChanged || absorberChanged) {
       this.attrs.setting('huseyinfiliz-bump.group-overrides-manual')(JSON.stringify(manualOverrides));
       this.attrs.setting('huseyinfiliz-bump.group-overrides-absorber')(JSON.stringify(absorberOverrides));
 
-      // Mark as dirty and save to persist cleanup
       this.attrs.onDirty();
     }
   }
 
-  view() {
-    const { submitButton } = this.attrs;
+  view(): Mithril.Children {
+    const { submitButton, resetButton } = this.attrs;
 
-    // Load overrides fresh on every render
     const manualOverrides = this.getManualOverrides();
     const absorberOverrides = this.getAbsorberOverrides();
     const groupIds = this.getConfiguredGroupIds(manualOverrides, absorberOverrides);
 
     return (
-      <div className="GroupOverridesTab">
-        {/* Header */}
-        <div className="GroupOverrides-intro">
-          <p>{app.translator.trans('huseyinfiliz-bump.admin.group_overrides.description')}</p>
-          <p className="helpText">{app.translator.trans('huseyinfiliz-bump.admin.group_overrides.help')}</p>
-        </div>
-
-        {/* Add Button */}
-        <div className="GroupOverrides-actions">
-          <Button className="Button Button--primary" icon="fas fa-plus" onclick={() => this.showAddModal()}>
-            {app.translator.trans('huseyinfiliz-bump.admin.group_overrides.add_override')}
-          </Button>
-        </div>
-
-        {/* Group Override Cards */}
-        {groupIds.length > 0 ? (
-          <div className="GroupOverrides-list">{groupIds.map((groupId) => this.renderGroupCard(groupId, manualOverrides, absorberOverrides))}</div>
-        ) : (
-          <div className="EmptyState">
-            <div className="EmptyState-icon">
-              <i className="fas fa-users-cog"></i>
+      <Form className="AdminPage-settingsForm AdminPage-settingsForm--sectioned">
+        <SettingsSection
+          id="huseyinfiliz-bump-section-group-overrides"
+          label={app.translator.trans('huseyinfiliz-bump.admin.tabs.group_overrides')}
+          description={app.translator.trans('huseyinfiliz-bump.admin.group_overrides.description')}
+          icon="fas fa-users-cog"
+        >
+          <div className="GroupOverrides-intro" role="note">
+            <Icon name="fas fa-info-circle" className="GroupOverrides-introIcon" />
+            <div className="GroupOverrides-introBody">
+              <p className="helpText">{app.translator.trans('huseyinfiliz-bump.admin.group_overrides.help')}</p>
             </div>
-            <p>{app.translator.trans('huseyinfiliz-bump.admin.group_overrides.no_overrides')}</p>
-            <p className="helpText">{app.translator.trans('huseyinfiliz-bump.admin.group_overrides.get_started')}</p>
           </div>
-        )}
 
-        {/* Submit Button */}
-        <div className="Form-group">{submitButton()}</div>
-      </div>
+          <div className="GroupOverrides-actions">
+            <Button className="Button Button--primary" type="button" icon="fas fa-plus" onclick={() => this.showAddModal()}>
+              {app.translator.trans('huseyinfiliz-bump.admin.group_overrides.add_override')}
+            </Button>
+          </div>
+
+          {groupIds.length > 0 ? (
+            <div className="GroupOverrides-list">{groupIds.map((groupId) => this.renderGroupCard(groupId, manualOverrides, absorberOverrides))}</div>
+          ) : (
+            <div className="BumpSettings-emptyState">
+              <Icon name="fas fa-users-cog" className="BumpSettings-emptyStateIcon" />
+              <div className="BumpSettings-emptyStateBody">
+                <strong>{app.translator.trans('huseyinfiliz-bump.admin.group_overrides.no_overrides')}</strong>
+                <p className="helpText">{app.translator.trans('huseyinfiliz-bump.admin.group_overrides.get_started')}</p>
+              </div>
+            </div>
+          )}
+        </SettingsSection>
+
+        <div className="Form-group Form-controls">
+          {submitButton()}
+          {resetButton()}
+        </div>
+      </Form>
     );
   }
 
-  renderGroupCard(groupId: string, manualOverrides: Record<string, any>, absorberOverrides: Record<string, any>) {
+  renderGroupCard(
+    groupId: string,
+    manualOverrides: Record<string, ManualGroupOverride>,
+    absorberOverrides: Record<string, AbsorberGroupOverride>
+  ): Mithril.Children {
     const group = app.store.getById<Group>('groups', groupId);
     const groupName = group ? group.namePlural() : `Group ${groupId}`;
-    const manualOverride = manualOverrides[groupId] || {};
-    const absorberOverride = absorberOverrides[groupId] || {};
+    const manualOverride: ManualGroupOverride = manualOverrides[groupId] || {};
+    const absorberOverride: AbsorberGroupOverride = absorberOverrides[groupId] || {};
 
     const globalSettings = this.getGlobalSettings();
 
@@ -97,24 +131,23 @@ export default class GroupOverridesTab extends Component<GroupOverridesTabAttrs>
       <div className="GroupOverrideCard" key={groupId}>
         <div className="GroupOverrideCard-header">
           <div className="GroupOverrideCard-title">
-            <i className="fas fa-users"></i>
+            <Icon name="fas fa-users" />
             <strong>{groupName}</strong>
           </div>
           <div className="GroupOverrideCard-actions">
-            <Button className="Button Button--text" icon="fas fa-edit" onclick={() => this.showEditModal(groupId)}>
+            <Button className="Button Button--text" type="button" icon="fas fa-edit" onclick={() => this.showEditModal(groupId)}>
               {app.translator.trans('huseyinfiliz-bump.admin.group_overrides.edit')}
             </Button>
-            <Button className="Button Button--text Button--danger" icon="fas fa-trash" onclick={() => this.removeOverride(groupId)}>
+            <Button className="Button Button--text Button--danger" type="button" icon="fas fa-trash" onclick={() => this.removeOverride(groupId)}>
               {app.translator.trans('huseyinfiliz-bump.admin.group_overrides.remove')}
             </Button>
           </div>
         </div>
 
         <div className="GroupOverrideCard-content">
-          {/* Manual Bump Settings */}
           <div className="GroupOverrideCard-section">
             <h4>
-              <i className="fas fa-hand-pointer"></i>
+              <Icon name="fas fa-hand-pointer" />
               {app.translator.trans('huseyinfiliz-bump.admin.tabs.bump')}
             </h4>
             <div className="GroupOverrideCard-settings">
@@ -139,10 +172,9 @@ export default class GroupOverridesTab extends Component<GroupOverridesTabAttrs>
             </div>
           </div>
 
-          {/* Absorber Settings */}
           <div className="GroupOverrideCard-section">
             <h4>
-              <i className="fas fa-hourglass-half"></i>
+              <Icon name="fas fa-hourglass-half" />
               {app.translator.trans('huseyinfiliz-bump.admin.tabs.absorber')}
             </h4>
             <div className="GroupOverrideCard-settings">
@@ -159,7 +191,7 @@ export default class GroupOverridesTab extends Component<GroupOverridesTabAttrs>
     );
   }
 
-  renderSetting(label: string, customValue: number | undefined, globalValue: number, unit: string) {
+  renderSetting(label: string, customValue: number | undefined, globalValue: number, unit: string): Mithril.Children {
     const isCustom = customValue !== undefined;
     const displayValue = isCustom ? customValue : globalValue;
     const isUnlimited = displayValue === 0;
@@ -177,88 +209,87 @@ export default class GroupOverridesTab extends Component<GroupOverridesTabAttrs>
     );
   }
 
-  getManualOverrides(): Record<string, any> {
+  getManualOverrides(): Record<string, ManualGroupOverride> {
     try {
       const manualJson = this.attrs.setting('huseyinfiliz-bump.group-overrides-manual')() || '{}';
-      const overrides = JSON.parse(manualJson);
+      const parsed: unknown = JSON.parse(manualJson);
 
-      // Clean up invalid group IDs
-      return this.cleanupOverrides(overrides);
+      return this.cleanupOverrides<ManualGroupOverride>(parsed);
     } catch (e) {
       console.error('Failed to parse manual overrides:', e);
       return {};
     }
   }
 
-  getAbsorberOverrides(): Record<string, any> {
+  getAbsorberOverrides(): Record<string, AbsorberGroupOverride> {
     try {
       const absorberJson = this.attrs.setting('huseyinfiliz-bump.group-overrides-absorber')() || '{}';
-      const overrides = JSON.parse(absorberJson);
+      const parsed: unknown = JSON.parse(absorberJson);
 
-      // Clean up invalid group IDs
-      return this.cleanupOverrides(overrides);
+      return this.cleanupOverrides<AbsorberGroupOverride>(parsed);
     } catch (e) {
       console.error('Failed to parse absorber overrides:', e);
       return {};
     }
   }
 
-  cleanupOverrides(overrides: Record<string, any>): Record<string, any> {
-    const cleaned: Record<string, any> = {};
+  cleanupOverrides<T>(overrides: unknown): Record<string, T> {
+    const cleaned: Record<string, T> = {};
 
-    Object.keys(overrides).forEach((key) => {
+    if (!overrides || typeof overrides !== 'object' || Array.isArray(overrides)) {
+      return cleaned;
+    }
+
+    const record = overrides as Record<string, T>;
+
+    Object.keys(record).forEach((key) => {
       // Only keep valid numeric group IDs
-      const num = parseInt(key);
+      const num = parseInt(key, 10);
       if (!isNaN(num) && String(num) === key) {
-        cleaned[key] = overrides[key];
+        cleaned[key] = record[key];
       }
     });
 
     return cleaned;
   }
 
-  getConfiguredGroupIds(manualOverrides: Record<string, any>, absorberOverrides: Record<string, any>): string[] {
+  getConfiguredGroupIds(manualOverrides: Record<string, ManualGroupOverride>, absorberOverrides: Record<string, AbsorberGroupOverride>): string[] {
     const manualIds = Object.keys(manualOverrides);
     const absorberIds = Object.keys(absorberOverrides);
 
-    // Merge and deduplicate using Array.from instead of spread operator
     const allIds = Array.from(new Set([...manualIds, ...absorberIds]));
 
-    // Filter out invalid group IDs (like "[object Set]", "Set(0)", etc)
-    // Valid group IDs should be numeric strings like "1", "3", "4"
     const validIds = allIds.filter((id) => {
-      // Check if it's a valid number
       const num = parseInt(id, 10);
       return !isNaN(num) && String(num) === id;
     });
 
-    // Sort by group ID (admins first)
     return validIds.sort((a, b) => parseInt(a, 10) - parseInt(b, 10));
   }
 
-  getGlobalSettings() {
+  getGlobalSettings(): GlobalBumpSettings {
     return {
-      cooldown: parseInt(app.data.settings['huseyinfiliz-bump.manual-cooldown-hours'] || '0'),
-      daily: parseInt(app.data.settings['huseyinfiliz-bump.owner-daily-quota'] || '0'),
-      weekly: parseInt(app.data.settings['huseyinfiliz-bump.owner-weekly-quota'] || '0'),
-      threshold: parseInt(app.data.settings['huseyinfiliz-bump.threshold-hours'] || '0'),
+      cooldown: parseInt(app.data.settings['huseyinfiliz-bump.manual-cooldown-hours'] || '0', 10),
+      daily: parseInt(app.data.settings['huseyinfiliz-bump.owner-daily-quota'] || '0', 10),
+      weekly: parseInt(app.data.settings['huseyinfiliz-bump.owner-weekly-quota'] || '0', 10),
+      threshold: parseInt(app.data.settings['huseyinfiliz-bump.threshold-hours'] || '0', 10),
     };
   }
 
-  showAddModal() {
+  showAddModal(): void {
     const manualOverrides = this.getManualOverrides();
     const absorberOverrides = this.getAbsorberOverrides();
 
     app.modal.show(GroupOverrideModal, {
       globalSettings: this.getGlobalSettings(),
       existingGroupIds: this.getConfiguredGroupIds(manualOverrides, absorberOverrides),
-      onsubmit: (groupId: string, manualOverride: any, absorberOverride: any) => {
+      onsubmit: (groupId: string, manualOverride: ManualGroupOverride, absorberOverride: AbsorberGroupOverride) => {
         this.saveOverride(groupId, manualOverride, absorberOverride);
       },
     });
   }
 
-  showEditModal(groupId: string) {
+  showEditModal(groupId: string): void {
     const manualOverrides = this.getManualOverrides();
     const absorberOverrides = this.getAbsorberOverrides();
 
@@ -268,61 +299,58 @@ export default class GroupOverridesTab extends Component<GroupOverridesTabAttrs>
       absorberOverride: absorberOverrides[groupId],
       globalSettings: this.getGlobalSettings(),
       existingGroupIds: this.getConfiguredGroupIds(manualOverrides, absorberOverrides),
-      onsubmit: (gId: string, manualOverride: any, absorberOverride: any) => {
+      onsubmit: (gId: string, manualOverride: ManualGroupOverride, absorberOverride: AbsorberGroupOverride) => {
         this.saveOverride(gId, manualOverride, absorberOverride);
       },
     });
   }
 
-  saveOverride(groupId: string, manualOverride: any, absorberOverride: any) {
-    // Get current overrides
+  saveOverride(groupId: string, manualOverride: ManualGroupOverride, absorberOverride: AbsorberGroupOverride): void {
     const manualOverrides = this.getManualOverrides();
     const absorberOverrides = this.getAbsorberOverrides();
 
-    // Update manual overrides
     if (Object.keys(manualOverride).length > 0) {
       manualOverrides[groupId] = manualOverride;
     } else {
       delete manualOverrides[groupId];
     }
 
-    // Update absorber overrides
     if (Object.keys(absorberOverride).length > 0) {
       absorberOverrides[groupId] = absorberOverride;
     } else {
       delete absorberOverrides[groupId];
     }
 
-    // Save to settings using parent's setting helper
     this.attrs.setting('huseyinfiliz-bump.group-overrides-manual')(JSON.stringify(manualOverrides));
     this.attrs.setting('huseyinfiliz-bump.group-overrides-absorber')(JSON.stringify(absorberOverrides));
 
-    // Mark the page as dirty so Save Changes button becomes active
     this.attrs.onDirty();
 
-    // Force UI redraw to show the new override in the list
     m.redraw();
   }
 
-  async removeOverride(groupId: string) {
-    if (await app.confirm({ message: String(app.translator.trans('huseyinfiliz-bump.admin.group_overrides.confirm_remove')) })) {
-      // Get current overrides
-      const manualOverrides = this.getManualOverrides();
-      const absorberOverrides = this.getAbsorberOverrides();
-
-      // Remove from both override objects
-      delete manualOverrides[groupId];
-      delete absorberOverrides[groupId];
-
-      // Save to settings using parent's setting helper
-      this.attrs.setting('huseyinfiliz-bump.group-overrides-manual')(JSON.stringify(manualOverrides));
-      this.attrs.setting('huseyinfiliz-bump.group-overrides-absorber')(JSON.stringify(absorberOverrides));
-
-      // Mark the page as dirty so Save Changes button becomes active
-      this.attrs.onDirty();
-
-      // Force UI redraw to remove the override from the list
-      m.redraw();
+  async removeOverride(groupId: string): Promise<void> {
+    if (
+      !(await app.confirm({
+        message: app.translator.trans('huseyinfiliz-bump.admin.group_overrides.confirm_remove'),
+        confirmText: app.translator.trans('huseyinfiliz-bump.admin.group_overrides.remove'),
+        danger: true,
+      }))
+    ) {
+      return;
     }
+
+    const manualOverrides = this.getManualOverrides();
+    const absorberOverrides = this.getAbsorberOverrides();
+
+    delete manualOverrides[groupId];
+    delete absorberOverrides[groupId];
+
+    this.attrs.setting('huseyinfiliz-bump.group-overrides-manual')(JSON.stringify(manualOverrides));
+    this.attrs.setting('huseyinfiliz-bump.group-overrides-absorber')(JSON.stringify(absorberOverrides));
+
+    this.attrs.onDirty();
+
+    m.redraw();
   }
 }
