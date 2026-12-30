@@ -17,6 +17,3 @@ parameters:
 
         # Allow dynamic calls on Container
         - '#Call to an undefined method Illuminate\\Contracts\\Container\\Container::[^(]+\(\)\.#'
-
-        # Tags extension methods (required dependency)
-        - '#Call to an undefined method Flarum\\Discussion\\Discussion::tags\(\)\.#'

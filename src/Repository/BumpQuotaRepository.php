@@ -95,7 +95,7 @@ class BumpQuotaRepository
         $this->cache->forget('bump_daily_count');
         $this->cache->forget('bump_weekly_count');
 
-        foreach ([10, 20, 50] as $limit) {
+        foreach ([1, 10, 20, 50] as $limit) {
             $this->cache->forget("bump_recent_bumps_{$limit}");
         }
     }

@@ -22,7 +22,7 @@ A powerful discussion bumping system for [Flarum](https://flarum.org) forums. Al
 | Branch | Flarum | PHP |
 | --- | --- | --- |
 | `1.x` | Flarum 1.x | As required by Flarum 1.x |
-| `2.x` | Flarum 2.0 and newer 2.x releases | PHP 8.3+ |
+| `2.x` | Flarum 2.1 and newer 2.x releases | PHP 8.3+ |
 
 ## Features
 

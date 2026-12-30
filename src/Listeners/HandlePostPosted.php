@@ -80,7 +80,7 @@ class HandlePostPosted
         $allowedTags = json_decode($this->settings->get('huseyinfiliz-bump.absorber-tags', '[]'), true);
 
         if (! empty($allowedTags)) {
-            $discussionTags = $discussion->tags()->pluck('id')->toArray();
+            $discussionTags = $discussion->tags->pluck('id')->toArray();
 
             // Discussion must have at least one allowed tag
             if (empty(array_intersect($allowedTags, $discussionTags))) {

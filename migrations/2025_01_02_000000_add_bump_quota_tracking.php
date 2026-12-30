@@ -6,7 +6,7 @@ use Illuminate\Database\Schema\Builder;
 
 return [
     'up' => function (Builder $schema) {
-        // Kullanıcı bump quota takibi
+        // User bump quota tracking
         $schema->create('user_bump_quota', function (Blueprint $table) {
             $table->increments('id');
             $table->integer('user_id')->unsigned();

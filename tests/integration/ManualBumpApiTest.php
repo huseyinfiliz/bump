@@ -5,12 +5,14 @@ namespace HuseyinFiliz\Bump\Tests\Integration;
 use Carbon\Carbon;
 use Flarum\Discussion\Discussion;
 use Flarum\Post\Post;
+use Flarum\Settings\Event\Reset;
 use Flarum\Testing\integration\RetrievesAuthorizedUsers;
 use Flarum\Testing\integration\TestCase;
 use Flarum\User\User;
 use HuseyinFiliz\Bump\BumpQuota;
 use HuseyinFiliz\Bump\Event\ManuallyBumped;
 use HuseyinFiliz\Bump\Repository\BumpQuotaRepository;
+use HuseyinFiliz\Bump\Services\BumpSettingsResolver;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Illuminate\Contracts\Events\Dispatcher;
 use Mockery;
@@ -312,5 +314,80 @@ class ManualBumpApiTest extends TestCase
         $this->assertNull(Discussion::find(1)->last_bumped_at);
         $this->assertEquals(0, BumpQuota::count());
         $this->assertSame([], $events);
+    }
+
+    #[Test]
+    public function tag_filtering_reuses_eager_loaded_tags_without_n_plus_one_queries()
+    {
+        $this->setting('huseyinfiliz-bump.enable-manual-bump', true);
+        $this->setting('huseyinfiliz-bump.manual-bump-tags', '[1]');
+
+        $this->prepareDatabase([
+            Discussion::class => [
+                ['id' => 3, 'title' => 'Third Discussion', 'user_id' => 2, 'comment_count' => 1, 'created_at' => Carbon::now()],
+            ],
+            Post::class => [
+                ['id' => 3, 'discussion_id' => 3, 'user_id' => 2, 'type' => 'comment', 'content' => '<t><p>First post</p></t>', 'created_at' => Carbon::now(), 'number' => 1],
+            ],
+            'tags' => [
+                ['id' => 1, 'name' => 'Allowed', 'slug' => 'allowed', 'is_primary' => true, 'position' => 0, 'parent_id' => null],
+                ['id' => 2, 'name' => 'Disallowed', 'slug' => 'disallowed', 'is_primary' => true, 'position' => 1, 'parent_id' => null],
+            ],
+            'discussion_tag' => [
+                ['discussion_id' => 1, 'tag_id' => 1],
+                ['discussion_id' => 2, 'tag_id' => 2],
+                ['discussion_id' => 3, 'tag_id' => 1],
+            ],
+        ]);
+
+        $database = $this->database();
+        $database->flushQueryLog();
+        $database->enableQueryLog();
+
+        $response = $this->send($this->request('GET', '/api/discussions', ['authenticatedAs' => 2]));
+
+        $queries = $database->getQueryLog();
+        $database->disableQueryLog();
+
+        $this->assertEquals(200, $response->getStatusCode());
+
+        $data = json_decode($response->getBody(), true)['data'];
+        $discussions = array_column($data, 'attributes', 'id');
+
+        $this->assertTrue($discussions[1]['canBump']);
+        $this->assertFalse($discussions[2]['canBump']);
+        $this->assertTrue($discussions[3]['canBump']);
+
+        $tagRelationQueries = array_filter(
+            $queries,
+            fn (array $query) => str_contains($query['query'], 'pivot_discussion_id')
+        );
+
+        $this->assertCount(
+            1,
+            $tagRelationQueries,
+            'Expected tags relation to be eager-loaded in a single query. Got: '.json_encode(array_column($tagRelationQueries, 'query'))
+        );
+    }
+
+    #[Test]
+    public function settings_reset_event_clears_cached_group_overrides()
+    {
+        $this->setting('huseyinfiliz-bump.manual-cooldown-hours', 72);
+        $this->setting('huseyinfiliz-bump.group-overrides-manual', '{"3":{"cooldown":12}}');
+
+        $container = $this->app()->getContainer();
+        $resolver = $container->make(BumpSettingsResolver::class);
+        $actor = User::find(2);
+        $admin = User::find(1);
+
+        $this->assertSame(12, $resolver->getCooldown($actor));
+
+        $container->make('flarum.settings')->delete('huseyinfiliz-bump.group-overrides-manual');
+        $container->make(Dispatcher::class)->dispatch(
+            new Reset($admin, 'huseyinfiliz-bump', ['huseyinfiliz-bump.group-overrides-manual'])
+        );
+
+        $this->assertSame(72, $resolver->getCooldown($actor));
     }
 }

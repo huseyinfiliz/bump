@@ -32,32 +32,26 @@ class BumpStatsController implements RequestHandlerInterface
         $absorberEnabled = (bool) $this->settings->get('huseyinfiliz-bump.enable-absorber', false);
 
         // Prepare statistics using repository (all cached for 5 minutes)
+        $recentBumps = $this->repository->getRecentBumps(10);
+        $lastBump = $recentBumps->first();
+
         $stats = [
             'totalBumps' => $this->repository->getTotalBumpCount(),
             'todayBumps' => $this->repository->getDailyBumpCount(),
             'weekBumps' => $this->repository->getWeeklyBumpCount(),
             'absorberActive' => $absorberEnabled,
-            'lastBumpDate' => $this->getLastBumpDate(),
-            'recentBumps' => $this->getRecentBumps(10),
+            'lastBumpDate' => $lastBump ? $lastBump->bumped_at->toDateTimeString() : null,
+            'recentBumps' => $this->formatRecentBumps($recentBumps),
         ];
 
         return new JsonResponse($stats);
     }
 
-    protected function getLastBumpDate(): ?string
+    /**
+     * @param \Illuminate\Database\Eloquent\Collection<int, \HuseyinFiliz\Bump\BumpQuota> $bumps
+     */
+    protected function formatRecentBumps(\Illuminate\Database\Eloquent\Collection $bumps): array
     {
-        // Get from repository (utilizes same cache as recent bumps)
-        $recentBumps = $this->repository->getRecentBumps(1);
-        $lastBump = $recentBumps->first();
-
-        return $lastBump ? $lastBump->bumped_at->toDateTimeString() : null;
-    }
-
-    protected function getRecentBumps(int $limit = 10): array
-    {
-        // Get recent bumps from repository (cached for 5 minutes)
-        $bumps = $this->repository->getRecentBumps($limit);
-
         return $bumps->map(function ($bump) {
             return [
                 'id' => $bump->id,

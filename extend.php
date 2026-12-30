@@ -14,6 +14,7 @@ use HuseyinFiliz\Bump\Api\Controllers\ClearCacheController;
 use HuseyinFiliz\Bump\Api\Controllers\ManualBumpController;
 use HuseyinFiliz\Bump\Api\DiscussionBumpFields;
 use HuseyinFiliz\Bump\Listeners\HandlePostPosted;
+use HuseyinFiliz\Bump\Listeners\HandleSettingsReset;
 use HuseyinFiliz\Bump\Providers\BumpServiceProvider;
 
 return [
@@ -57,9 +58,10 @@ return [
     (new Extend\Policy())
         ->modelPolicy(Discussion::class, BumpPolicy::class),
 
-    // Listen to Posted event - handles bump absorber logic
+    // Listen to Posted event - handles bump absorber logic and settings reset cache clearing
     (new Extend\Event())
-        ->listen(\Flarum\Post\Event\Posted::class, HandlePostPosted::class),
+        ->listen(\Flarum\Post\Event\Posted::class, HandlePostPosted::class)
+        ->listen(\Flarum\Settings\Event\Reset::class, HandleSettingsReset::class),
 
     (new Extend\Routes('api'))
         ->get('/bump/stats', 'bump.stats', BumpStatsController::class)
@@ -95,7 +97,7 @@ return [
                 ->get()
                 ->keyBy('discussion_id');
 
-            // N+1 Koruması: Kayıt yoksa bile 'null' olarak attribute'a yazılır.
+            // N+1 guard: explicitly set null when the actor has no bump record for this discussion.
             foreach ($discussions as $discussion) {
                 $discussion->setAttribute(
                     'actor_last_bumped_at',

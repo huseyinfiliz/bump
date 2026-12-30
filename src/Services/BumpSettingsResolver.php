@@ -99,17 +99,17 @@ class BumpSettingsResolver
                 return (int) $this->settings->get("huseyinfiliz-bump.{$fallbackKey}", 0);
             }
 
-            // GÜVENLİK: -1 (Disabled) kuralı SADECE 'manual' yetkilerde geçerli ve her şeyi ezer
+            // Security: -1 (disabled) only applies to manual bump settings and overrides all other values.
             if ($type === 'manual' && in_array(-1, $values, true)) {
                 return -1;
             }
 
-            // Sınırsız / Bypass kuralı
+            // Unlimited / bypass rule.
             if (in_array(0, $values, true)) {
                 return 0;
             }
 
-            // Absorber için tehlike yaratan -1 değerlerini filtrele
+            // Filter out -1 values, which are invalid for absorber thresholds.
             $validValues = array_filter($values, function ($v) { return $v !== -1; });
 
             if (empty($validValues)) {

@@ -33,6 +33,15 @@
         "flarum-extension": {
             "title": "Bump",
             "category": "feature",
+            "optional-dependencies": [
+                "flarum/audit"
+            ],
+            "database-support": [
+                "mysql",
+                "mariadb",
+                "sqlite",
+                "pgsql"
+            ],
             "icon": {
                 "name": "fas fa-level-up-alt",
                 "color": "#fff",
