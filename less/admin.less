@@ -90,7 +90,7 @@
     &::before {
       content: '';
       position: absolute;
-      left: 0;
+      inset-inline-start: 0;
       top: 0;
       bottom: 0;
       width: 3px;
@@ -273,7 +273,7 @@
       min-width: 18px;
       height: 18px;
       line-height: 1;
-      margin-left: 4px;
+      margin-inline-start: 4px;
     }
 
     @media (max-width: 640px) {
@@ -333,8 +333,8 @@
         color: var(--muted-color);
         margin-top: 6px;
         line-height: 1.5;
-        padding-left: 10px;
-        border-left: 2px solid var(--control-bg);
+        padding-inline-start: 10px;
+        border-inline-start: 2px solid var(--control-bg);
       }
 
       input[type="text"],
@@ -448,7 +448,7 @@
     &::before {
       content: '';
       position: absolute;
-      left: 0;
+      inset-inline-start: 0;
       top: 0;
       bottom: 0;
       width: 3px;
@@ -725,7 +725,7 @@
       margin-bottom: 24px;
       padding: 20px 24px;
       background: linear-gradient(135deg, fade(@info-bg, 40%) 0%, fade(@info-bg, 20%) 100%);
-      border-left: 4px solid @info-color;
+      border-inline-start: 4px solid @info-color;
       border-radius: @card-radius;
       box-shadow: @shadow-sm;
       position: relative;
@@ -736,6 +736,7 @@
         font-family: 'Font Awesome 5 Free';
         font-weight: 900;
         position: absolute;
+        // @TODO: Left as left/right: this rule also translates, and a translate does not mirror in right-to-left languages as inset-inline-start/end would. https://docs.flarum.org/extend/update-2_x/#theme-and-less
         right: 20px;
         top: 50%;
         transform: translateY(-50%);
@@ -810,7 +811,7 @@
     &::before {
       content: '';
       position: absolute;
-      left: 0;
+      inset-inline-start: 0;
       top: 0;
       bottom: 0;
       width: 4px;
@@ -1008,7 +1009,7 @@
 // Group Override Modal
 .GroupOverrideModal {
   input[type="radio"] {
-    margin-right: 4px;
+    margin-inline-end: 4px;
   }
   input.FormControl.GroupOverride-input {
     max-width: 150px;
@@ -1024,7 +1025,7 @@
   }
 
   input.FormControl.GroupOverride-input {
-    margin-left: 4px;
+    margin-inline-start: 4px;
   }
 
   @media @phone {
@@ -1116,7 +1117,7 @@
       height: 20px;
       color: var(--primary-color);
       font-size: 14px;
-      margin-left: auto;
+      margin-inline-start: auto;
 
       i {
         line-height: 1;
@@ -1142,7 +1143,7 @@
     gap: 8px;
 
     i {
-      margin-right: 4px;
+      margin-inline-end: 4px;
     }
   }
 }
@@ -1198,7 +1199,7 @@
     font-size: 18px;
     line-height: 1;
     padding: 0;
-    margin-left: 4px;
+    margin-inline-start: 4px;
     opacity: 0.7;
     transition: opacity @transition-speed ease;
 
