@@ -1,9 +1,18 @@
-import Component, { ComponentAttrs } from 'flarum/common/Component';
+import Component, { type ComponentAttrs } from 'flarum/common/Component';
+import type Mithril from 'mithril';
+import type { BumpStats } from '../types';
 interface StatsCardsAttrs extends ComponentAttrs {
-    stats: any;
+    stats: BumpStats | null;
+}
+interface StatCardData {
+    icon: string;
+    value: Mithril.Children;
+    label: Mithril.Children;
+    type: 'total' | 'today' | 'week' | 'last';
+    noNumber?: boolean;
 }
 export default class StatsCards extends Component<StatsCardsAttrs> {
-    view(): JSX.Element;
-    card(data: any): JSX.Element;
+    view(): Mithril.Children;
+    card(data: StatCardData): Mithril.Children;
 }
 export {};

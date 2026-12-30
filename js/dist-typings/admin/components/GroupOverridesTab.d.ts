@@ -1,29 +1,29 @@
-import Component, { ComponentAttrs } from 'flarum/common/Component';
+import type { SettingsComponentOptions } from 'flarum/admin/components/AdminPage';
+import Component, { type ComponentAttrs } from 'flarum/common/Component';
+import type Stream from 'flarum/common/utils/Stream';
+import type Mithril from 'mithril';
+import type { AbsorberGroupOverride, GlobalBumpSettings, ManualGroupOverride } from '../types';
 interface GroupOverridesTabAttrs extends ComponentAttrs {
-    buildSettingComponent: (options: any) => any;
-    submitButton: () => any;
-    setting: (key: string, fallback?: string) => any;
+    buildSettingComponent: (options: SettingsComponentOptions) => Mithril.Children;
+    submitButton: () => Mithril.Children;
+    resetButton: () => Mithril.Children;
+    setting: (key: string, fallback?: string) => Stream<string>;
     onDirty: () => void;
 }
 export default class GroupOverridesTab extends Component<GroupOverridesTabAttrs> {
-    oninit(vnode: any): void;
+    oninit(vnode: Mithril.Vnode<GroupOverridesTabAttrs, this>): void;
     autoCleanupInvalidOverrides(): void;
-    view(): JSX.Element;
-    renderGroupCard(groupId: string, manualOverrides: Record<string, any>, absorberOverrides: Record<string, any>): JSX.Element;
-    renderSetting(label: string, customValue: number | undefined, globalValue: number, unit: string): JSX.Element;
-    getManualOverrides(): Record<string, any>;
-    getAbsorberOverrides(): Record<string, any>;
-    cleanupOverrides(overrides: Record<string, any>): Record<string, any>;
-    getConfiguredGroupIds(manualOverrides: Record<string, any>, absorberOverrides: Record<string, any>): string[];
-    getGlobalSettings(): {
-        cooldown: number;
-        daily: number;
-        weekly: number;
-        threshold: number;
-    };
+    view(): Mithril.Children;
+    renderGroupCard(groupId: string, manualOverrides: Record<string, ManualGroupOverride>, absorberOverrides: Record<string, AbsorberGroupOverride>): Mithril.Children;
+    renderSetting(label: string, customValue: number | undefined, globalValue: number, unit: string): Mithril.Children;
+    getManualOverrides(): Record<string, ManualGroupOverride>;
+    getAbsorberOverrides(): Record<string, AbsorberGroupOverride>;
+    cleanupOverrides<T>(overrides: unknown): Record<string, T>;
+    getConfiguredGroupIds(manualOverrides: Record<string, ManualGroupOverride>, absorberOverrides: Record<string, AbsorberGroupOverride>): string[];
+    getGlobalSettings(): GlobalBumpSettings;
     showAddModal(): void;
     showEditModal(groupId: string): void;
-    saveOverride(groupId: string, manualOverride: any, absorberOverride: any): void;
-    removeOverride(groupId: string): void;
+    saveOverride(groupId: string, manualOverride: ManualGroupOverride, absorberOverride: AbsorberGroupOverride): void;
+    removeOverride(groupId: string): Promise<void>;
 }
 export {};

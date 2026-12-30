@@ -1,15 +1,20 @@
-import ExtensionPage from 'flarum/admin/components/ExtensionPage';
+import ExtensionPage, { type ExtensionPageAttrs } from 'flarum/admin/components/ExtensionPage';
+import type { TabItem } from 'flarum/common/components/Tabs';
+import type ItemList from 'flarum/common/utils/ItemList';
+import type Mithril from 'mithril';
+import type { BumpStats, RecentBump } from './types';
 export default class BumpSettingsPage extends ExtensionPage {
-    activeTab: string;
     loading: boolean;
-    stats: any;
-    recentBumps: any[];
+    stats: BumpStats | null;
+    recentBumps: RecentBump[];
     groupOverridesDirty: boolean;
-    oninit(vnode: any): void;
+    oninit(vnode: Mithril.Vnode<ExtensionPageAttrs, this>): void;
     isChanged(): number;
     onsaved(): void;
-    content(): JSX.Element;
-    tabs(): JSX.Element;
-    activeTabContent(): JSX.Element | null;
+    sections(vnode: Mithril.VnodeDOM<ExtensionPageAttrs, this>): ItemList<Mithril.Children>;
+    unsavedTabs(): Set<string>;
+    pageTabItems(): ItemList<TabItem>;
+    pageTabContent(tab: string, vnode: Mithril.VnodeDOM<ExtensionPageAttrs, this>): Mithril.Children;
+    resetBumpSettingsButton(): Mithril.Children;
     loadStats(): void;
 }

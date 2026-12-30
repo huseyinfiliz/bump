@@ -1,24 +1,14 @@
-import { IFormModalAttrs } from 'flarum/common/components/FormModal';
-import FormModal from 'flarum/common/components/FormModal';
+import FormModal, { type IFormModalAttrs } from 'flarum/common/components/FormModal';
 import Group from 'flarum/common/models/Group';
+import type Mithril from 'mithril';
+import type { AbsorberGroupOverride, GlobalBumpSettings, ManualGroupOverride } from '../types';
 interface GroupOverrideModalAttrs extends IFormModalAttrs {
     groupId?: string;
-    manualOverride?: {
-        cooldown?: number;
-        daily?: number;
-        weekly?: number;
-    };
-    absorberOverride?: {
-        threshold?: number;
-    };
-    globalSettings: {
-        cooldown: number;
-        daily: number;
-        weekly: number;
-        threshold: number;
-    };
+    manualOverride?: ManualGroupOverride;
+    absorberOverride?: AbsorberGroupOverride;
+    globalSettings: GlobalBumpSettings;
     existingGroupIds: string[];
-    onsubmit: (groupId: string, manualOverride: any, absorberOverride: any) => void;
+    onsubmit: (groupId: string, manualOverride: ManualGroupOverride, absorberOverride: AbsorberGroupOverride) => void;
 }
 export default class GroupOverrideModal extends FormModal<GroupOverrideModalAttrs> {
     selectedGroupId: string;
@@ -30,11 +20,11 @@ export default class GroupOverrideModal extends FormModal<GroupOverrideModalAttr
     weeklyValue: string;
     thresholdMode: 'global' | 'custom';
     thresholdValue: string;
-    oninit(vnode: any): void;
+    oninit(vnode: Mithril.Vnode<GroupOverrideModalAttrs, this>): void;
     className(): string;
-    title(): string | any[];
-    content(): JSX.Element;
-    onsubmit(e: Event): void;
+    title(): Mithril.Children;
+    content(): Mithril.Children;
+    onsubmit(e: SubmitEvent): void;
     getAvailableGroups(): Group[];
     getGroupName(groupId: string): string;
 }
