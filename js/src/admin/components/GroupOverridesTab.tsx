@@ -304,8 +304,8 @@ export default class GroupOverridesTab extends Component<GroupOverridesTabAttrs>
     m.redraw();
   }
 
-  removeOverride(groupId: string) {
-    if (confirm(String(app.translator.trans('huseyinfiliz-bump.admin.group_overrides.confirm_remove')))) {
+  async removeOverride(groupId: string) {
+    if (await app.confirm({ message: String(app.translator.trans('huseyinfiliz-bump.admin.group_overrides.confirm_remove')) })) {
       // Get current overrides
       const manualOverrides = this.getManualOverrides();
       const absorberOverrides = this.getAbsorberOverrides();
