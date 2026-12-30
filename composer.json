@@ -14,7 +14,7 @@
     "license": "MIT",
     "require": {
         "php": "^8.3",
-        "flarum/core": "^2.0.0",
+        "flarum/core": "^2.1",
         "flarum/tags": "^2.0"
     },
     "authors": [
@@ -86,8 +86,8 @@
     },
     "require-dev": {
         "flarum/audit": "^2.0",
-        "flarum/testing": "^2.0.0",
-        "flarum/phpstan": "^2.0.0"
+        "flarum/testing": "^2.1",
+        "flarum/phpstan": "^2.1"
     },
     "suggest": {
         "flarum/audit": "Log successful manual discussion bumps, including moderator bypasses."
