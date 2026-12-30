@@ -5,10 +5,24 @@ import Button from 'flarum/common/components/Button';
 import Discussion from 'flarum/common/models/Discussion';
 import humanTime from 'flarum/common/helpers/humanTime';
 import type { ApiPayloadSingle } from 'flarum/common/Store';
+import type RequestError from 'flarum/common/utils/RequestError';
+import type { BumpQuotaInfo } from './extend';
+
+export { default as extend } from './extend';
+export type { BumpQuotaInfo } from './extend';
+
+function formatCooldownTime(minutes: number): string {
+  if (minutes < 60) {
+    return `${minutes}m`;
+  }
+  const hours = Math.floor(minutes / 60);
+  const mins = minutes % 60;
+  return mins > 0 ? `${hours}h ${mins}m` : `${hours}h`;
+}
 
 app.initializers.add('huseyinfiliz/bump', () => {
   extend(DiscussionControls, 'moderationControls', function (items, discussion: Discussion) {
-    const manualBumpEnabled = app.forum.attribute('huseyinfiliz-bump.enable-manual-bump');
+    const manualBumpEnabled = app.forum.attribute<boolean>('huseyinfiliz-bump.enable-manual-bump');
 
     if (!manualBumpEnabled) {
       return;
@@ -28,7 +42,7 @@ app.initializers.add('huseyinfiliz/bump', () => {
     let canBumpNow = true;
     let buttonText = app.translator.trans('huseyinfiliz-bump.forum.bump_button');
     let tooltipText = buttonText;
-    let disableReason: string = '';
+    let disableReason = '';
     let cooldownMinutes = 0;
 
     if (isBumpDisabled) {
@@ -69,8 +83,8 @@ app.initializers.add('huseyinfiliz/bump', () => {
         buttonText = app.translator.trans('huseyinfiliz-bump.forum.bump_button_cooldown', { time: timeText });
         tooltipText = disableReason;
       } else {
-        let quotaToShow = null;
-        let quotaInfo: string[] = [];
+        let quotaToShow: BumpQuotaInfo | null = null;
+        const quotaInfo: string[] = [];
 
         if (dailyQuota && dailyQuota.limit > 0) {
           quotaToShow = dailyQuota;
@@ -94,15 +108,6 @@ app.initializers.add('huseyinfiliz/bump', () => {
       }
     }
 
-    function formatCooldownTime(minutes: number): string {
-      if (minutes < 60) {
-        return `${minutes}m`;
-      }
-      const hours = Math.floor(minutes / 60);
-      const mins = minutes % 60;
-      return mins > 0 ? `${hours}h ${mins}m` : `${hours}h`;
-    }
-
     items.add(
       'bump',
       Button.component(
@@ -117,7 +122,7 @@ app.initializers.add('huseyinfiliz/bump', () => {
                 app
                   .request<ApiPayloadSingle>({
                     method: 'POST',
-                    url: app.forum.attribute('apiUrl') + '/discussions/' + discussion.id() + '/bump',
+                    url: app.forum.attribute<string>('apiUrl') + '/discussions/' + discussion.id() + '/bump',
                   })
                   .then(
                     (response) => {
@@ -127,8 +132,9 @@ app.initializers.add('huseyinfiliz/bump', () => {
 
                       app.alerts.show({ type: 'success' }, app.translator.trans('huseyinfiliz-bump.forum.bump_success'));
                     },
-                    (error) => {
-                      const message = error.response?.errors?.[0]?.detail || app.translator.trans('huseyinfiliz-bump.forum.bump_error');
+                    (error: RequestError) => {
+                      const apiError = error.response?.errors?.[0] as { detail?: string } | undefined;
+                      const message = apiError?.detail || app.translator.trans('huseyinfiliz-bump.forum.bump_error');
 
                       app.alerts.show({ type: 'error' }, message);
                     }
@@ -142,50 +148,3 @@ app.initializers.add('huseyinfiliz/bump', () => {
     );
   });
 });
-
-declare module 'flarum/common/models/Discussion' {
-  export default interface Discussion {
-    canBump(): boolean;
-    lastBumpedAt(): Date | null;
-    lastManualBumpedAt(): Date | null;
-    dailyBumpQuota(): { used: number; limit: number; remaining: number } | null;
-    weeklyBumpQuota(): { used: number; limit: number; remaining: number } | null;
-    bumpCooldownHours(): number;
-    canModerateBumps(): boolean;
-    isBumpDisabled(): boolean;
-  }
-}
-
-Discussion.prototype.canBump = function () {
-  return this.attribute<boolean>('canBump');
-};
-
-Discussion.prototype.lastBumpedAt = function () {
-  const timestamp = this.attribute<string>('lastBumpedAt');
-  return timestamp ? new Date(timestamp) : null;
-};
-
-Discussion.prototype.lastManualBumpedAt = function () {
-  const timestamp = this.attribute<string>('lastManualBumpedAt');
-  return timestamp ? new Date(timestamp) : null;
-};
-
-Discussion.prototype.dailyBumpQuota = function () {
-  return this.attribute<{ used: number; limit: number; remaining: number } | null>('dailyBumpQuota');
-};
-
-Discussion.prototype.weeklyBumpQuota = function () {
-  return this.attribute<{ used: number; limit: number; remaining: number } | null>('weeklyBumpQuota');
-};
-
-Discussion.prototype.bumpCooldownHours = function () {
-  return this.attribute<number>('bumpCooldownHours') || 0;
-};
-
-Discussion.prototype.canModerateBumps = function () {
-  return this.attribute<boolean>('canModerateBumps') || false;
-};
-
-Discussion.prototype.isBumpDisabled = function () {
-  return this.attribute<boolean>('isBumpDisabled') || false;
-};
