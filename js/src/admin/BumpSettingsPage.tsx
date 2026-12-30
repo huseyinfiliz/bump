@@ -9,7 +9,6 @@ import AbsorberTab from './components/AbsorberTab';
 import BumpTab from './components/BumpTab';
 import GroupOverridesTab from './components/GroupOverridesTab';
 import RecentBumpsTab from './components/RecentBumpsTab';
-import StatsCards from './components/StatsCards';
 import type { BumpStats, BumpStatsResponse, RecentBump } from './types';
 
 const SETTING_TAB_MAP: Record<string, string> = {
@@ -68,22 +67,6 @@ export default class BumpSettingsPage extends ExtensionPage {
       method: 'POST',
       url: app.forum.attribute<string>('apiUrl') + '/bump/clear-cache',
     });
-  }
-
-  sections(vnode: Mithril.VnodeDOM<ExtensionPageAttrs, this>): ItemList<Mithril.Children> {
-    const items = super.sections(vnode);
-
-    items.add(
-      'stats',
-      <div className="BumpPage-statsBar">
-        <div className="container">
-          <StatsCards stats={this.stats} />
-        </div>
-      </div>,
-      10
-    );
-
-    return items;
   }
 
   unsavedTabs(): Set<string> {
@@ -190,7 +173,7 @@ export default class BumpSettingsPage extends ExtensionPage {
         );
         break;
       case 'recent':
-        content = <RecentBumpsTab recentBumps={this.recentBumps} loading={this.loading} />;
+        content = <RecentBumpsTab stats={this.stats} recentBumps={this.recentBumps} loading={this.loading} />;
         break;
       default:
         return super.pageTabContent(tab, vnode);

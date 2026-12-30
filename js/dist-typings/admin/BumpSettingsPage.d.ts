@@ -11,7 +11,6 @@ export default class BumpSettingsPage extends ExtensionPage {
     oninit(vnode: Mithril.Vnode<ExtensionPageAttrs, this>): void;
     isChanged(): number;
     onsaved(): void;
-    sections(vnode: Mithril.VnodeDOM<ExtensionPageAttrs, this>): ItemList<Mithril.Children>;
     unsavedTabs(): Set<string>;
     pageTabItems(): ItemList<TabItem>;
     pageTabContent(tab: string, vnode: Mithril.VnodeDOM<ExtensionPageAttrs, this>): Mithril.Children;

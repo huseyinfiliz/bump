@@ -15,6 +15,7 @@ huseyinfiliz-bump:
 
     # Stats
     stats:
+      title: Bump Statistics
       total_bumps: Total Bumps
       today_bumps: Today's Bumps
       week_bumps: This Week

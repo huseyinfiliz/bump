@@ -5,19 +5,35 @@ import Icon from 'flarum/common/components/Icon';
 import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
 import humanTime from 'flarum/common/helpers/humanTime';
 import type Mithril from 'mithril';
-import type { RecentBump } from '../types';
+import type { BumpStats, RecentBump } from '../types';
+import StatsCards from './StatsCards';
 
 interface RecentBumpsTabAttrs extends ComponentAttrs {
+  stats: BumpStats | null;
   recentBumps: RecentBump[];
   loading: boolean;
 }
 
 export default class RecentBumpsTab extends Component<RecentBumpsTabAttrs> {
   view(): Mithril.Children {
-    const { recentBumps, loading } = this.attrs;
+    const { stats, recentBumps, loading } = this.attrs;
 
     return (
       <div className="BumpSettings-sections">
+        <SettingsSection
+          id="huseyinfiliz-bump-section-stats"
+          label={app.translator.trans('huseyinfiliz-bump.admin.stats.title')}
+          icon="fas fa-chart-bar"
+        >
+          {loading && !stats ? (
+            <div className="BumpSettings-loading">
+              <LoadingIndicator />
+            </div>
+          ) : (
+            <StatsCards stats={stats} />
+          )}
+        </SettingsSection>
+
         <SettingsSection
           id="huseyinfiliz-bump-section-recent"
           label={app.translator.trans('huseyinfiliz-bump.admin.recent_bumps.title')}
