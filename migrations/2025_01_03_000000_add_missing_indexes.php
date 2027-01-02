@@ -11,8 +11,16 @@ return [
         });
     },
     'down' => function (Builder $schema) {
-        // Don't drop the index here - it will fail due to foreign key constraint
-        // The table will be completely dropped in the next rollback (2025_01_02)
-        // which automatically removes all indexes and foreign keys
+        // InnoDB may have replaced the foreign key's implicit index with the composite index.
+        if (in_array($schema->getConnection()->getDriverName(), ['mysql', 'mariadb'], true)
+            && ! $schema->hasIndex('user_bump_quota', ['discussion_id'])) {
+            $schema->table('user_bump_quota', function (Blueprint $table) {
+                $table->index('discussion_id');
+            });
+        }
+
+        $schema->table('user_bump_quota', function (Blueprint $table) {
+            $table->dropIndex(['discussion_id', 'bumped_at']);
+        });
     }
 ];

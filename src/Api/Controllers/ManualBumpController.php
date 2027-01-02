@@ -30,6 +30,7 @@ class ManualBumpController
         $actor = $context->getActor();
         $discussion = $context->model;
 
+        $discussion->loadMissing('tags');
         $actor->assertCan('bump', $discussion);
         $isModerator = $this->resolver->canModerateBumps($actor);
 
